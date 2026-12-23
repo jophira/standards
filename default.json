@@ -1,0 +1,48 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "description": "Shared Renovate preset. Few, attributable update PRs, with security fixes outside every limit.",
+  "extends": ["config:recommended"],
+  "schedule": ["* 0-6 1 * *"],
+  "prConcurrentLimit": 1,
+  "prHourlyLimit": 1,
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Image pins in shell scripts: IMG_X=\"repo/image:tag\" # renovate: image",
+      "managerFilePatterns": ["/\\.sh$/", "/^\\.githooks/"],
+      "matchStrings": ["IMG_[A-Z0-9_]+=\"(?<depName>[^:\"]+):(?<currentValue>[^\"]+)\" # renovate: image"],
+      "datasourceTemplate": "docker"
+    }
+  ],
+  "packageRules": [
+    {
+      "description": "A minor or patch waits 14 days, so a broken release can be pulled first. A release without a timestamp would wait for ever, hence timestamp-optional. Stays first: a later matching rule wins.",
+      "matchUpdateTypes": ["minor", "patch"],
+      "minimumReleaseAge": "14 days",
+      "minimumReleaseAgeBehaviour": "timestamp-optional"
+    },
+    {
+      "description": "One PR a month for the rest. Ungrouped, the one open PR would never catch up with the updates.",
+      "matchUpdateTypes": ["minor", "patch"],
+      "groupName": "non-major"
+    },
+    {
+      "description": "Images in one PR. They wait 3 days, because a tag is how an upstream security fix arrives.",
+      "matchManagers": ["dockerfile", "docker-compose", "custom.regex"],
+      "groupName": "images",
+      "minimumReleaseAge": "3 days"
+    },
+    {
+      "description": "A major gets its own PR, so a red check points at one package. Stays last, after every grouping rule.",
+      "matchUpdateTypes": ["major"],
+      "groupName": null
+    }
+  ],
+  "vulnerabilityAlerts": {
+    "enabled": true,
+    "schedule": ["at any time"],
+    "minimumReleaseAge": null,
+    "groupName": "security fixes",
+    "addLabels": ["security"]
+  }
+}

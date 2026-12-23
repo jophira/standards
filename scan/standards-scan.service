@@ -1,0 +1,9 @@
+# Install: link both units, then `systemctl --user enable --now standards-scan.timer` (see README.md).
+[Unit]
+Description=Scheduled scans of the listed repositories
+
+[Service]
+Type=oneshot
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin:/bin
+ExecStart=%h/workspace/standards/scan/scan.sh --file-issues
+Nice=10
