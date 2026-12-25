@@ -54,7 +54,7 @@ check "with a line per stage and a total" "3" "$(grep -cE '^(demo (secrets|trivy
 export STUB_CVE=CVE-1
 check "a new finding fails the run" "1" "$(run --stage trivy)"
 check "and is new" "demo trivy: new, 1 finding" "$(line)"
-check "and opens no issue by default" "0" "$(wc -c <"$GH_ISSUES")"
+check "and opens no issue by default" "0" "$(($(wc -c <"$GH_ISSUES")))"
 run --stage trivy --file-issues >/dev/null
 check "--file-issues opens one with its fingerprint" "1" "$(grep -c 'fp:' "$GH_ISSUES")"
 check "after which it is known" "0" "$(run --stage trivy --file-issues)"
