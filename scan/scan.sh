@@ -118,7 +118,7 @@ while read -r name clone <&3; do
     # A stage that cannot run is a finding once a week, so it does not stay silent.
     "stage_$stage" "$clone" "$tree" "$out" >"$findings" ||
       printf 'stage-error\t%s\tsee the %s log\n' "$(date +%G-W%V)" "$stage" >"$findings"
-    count="$(wc -l <"$findings")"
+    count=$(($(wc -l <"$findings"))) # BSD wc pads the count with spaces
     report_new "$slug" "$stage" "$findings" "$sha"
     case $? in
       0) result=pass; [ "$count" = 0 ] || result=known ;;

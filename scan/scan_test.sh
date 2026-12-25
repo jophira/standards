@@ -3,7 +3,7 @@
 set -uo pipefail
 
 scan="$(cd "$(dirname "$0")" && pwd)/scan.sh"
-work="$(mktemp -d)"
+work="$(mktemp -d)" || exit 1
 trap 'rm -rf "$work"' EXIT
 export HOME="$work/home" GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@example.com GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@example.com
 export REPOS_CONF="$work/repos.conf" SCAN_STATE="$work/state" RETRY_SECS=0
@@ -54,7 +54,7 @@ check "with a line per stage and a total" "3" "$(grep -cE '^(demo (secrets|trivy
 export STUB_CVE=CVE-1
 check "a new finding fails the run" "1" "$(run --stage trivy)"
 check "and is new" "demo trivy: new, 1 finding" "$(line)"
-check "and opens no issue by default" "0" "$(wc -c <"$GH_ISSUES")"
+check "and opens no issue by default" "0" "$(($(wc -c <"$GH_ISSUES")))"
 run --stage trivy --file-issues >/dev/null
 check "--file-issues opens one with its fingerprint" "1" "$(grep -c 'fp:' "$GH_ISSUES")"
 check "after which it is known" "0" "$(run --stage trivy --file-issues)"
