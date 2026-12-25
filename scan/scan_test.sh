@@ -3,7 +3,7 @@
 set -uo pipefail
 
 scan="$(cd "$(dirname "$0")" && pwd)/scan.sh"
-work="$(mktemp -d)"
+work="$(mktemp -d)" || exit 1
 trap 'rm -rf "$work"' EXIT
 export HOME="$work/home" GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@example.com GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@example.com
 export REPOS_CONF="$work/repos.conf" SCAN_STATE="$work/state" RETRY_SECS=0
