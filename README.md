@@ -25,6 +25,8 @@ before the push. CI repeats it only where a repository needs a second machine to
 3. In the pre-push hook, save stdin to a file and call `"$STANDARDS_HOME/hooks/gitleaks-pushed.sh" <file>`.
    Install the hook with `git config core.hooksPath <dir>`. Without docker the script warns and lets the
    push through, so a hook that must block then checks `docker info` first.
+   On Colima a repository outside `$HOME` needs its volume in `mounts:` in `~/.colima/default/colima.yaml`.
+   A bare `~` there is saved as `""` and Colima fails with `overlapping mounts not supported`.
 4. Add a line to `~/.config/standards/repos.conf`: `<name> <path to a clone>`.
 
 ## Scheduled scans
