@@ -23,6 +23,8 @@ fi
 # mounted at its own path.
 common="$(cd "$(git rev-parse --path-format=absolute --git-common-dir)/.." && pwd)"
 config=()
+log="$(mktemp)"
+trap 'rm -f "$log"' EXIT
 [ -f "$repo_root/.gitleaks.toml" ] && config=(-c "$repo_root/.gitleaks.toml")
 
 while read -r _ lsha _ rsha; do
@@ -37,12 +39,21 @@ while read -r _ lsha _ rsha; do
   fi
   echo "pre-push: gitleaks $range"
   rc=0
-  # As the caller, or git in the container refuses the mount as dubious ownership.
+  # Colima's virtiofs shows each mount's top as root-owned, so git needs safe.directory for both.
   docker run --rm --user "$(id -u):$(id -g)" -v "$common:$common" -v "$repo_root:$repo_root" -w "$repo_root" \
+    -e GIT_CONFIG_COUNT=2 -e GIT_CONFIG_KEY_0=safe.directory -e "GIT_CONFIG_VALUE_0=$repo_root" \
+    -e GIT_CONFIG_KEY_1=safe.directory -e "GIT_CONFIG_VALUE_1=$common" \
     "$IMG_GITLEAKS" git --no-banner --exit-code "$LEAK" --redact --log-opts "$range" \
-    "${config[@]}" "$repo_root" </dev/null || rc=$?
+    "${config[@]}" "$repo_root" </dev/null 2>&1 | tee "$log" || rc=$?
   case "$rc" in
-    0) ;;
+    0)
+      # gitleaks exits 0 when git fails inside the container; it reads only added text, never merges.
+      if grep -q '^+++ ' < <(git log --root --no-color --no-ext-diff --no-textconv --no-merges --format= -p --diff-filter=d "$range") &&
+        ! grep -qE '(^|[^0-9])[1-9][0-9]* commits scanned' "$log"; then
+        echo "pre-push: gitleaks did not run (0 commits scanned in $range), refusing the push." >&2
+        exit 1
+      fi
+      ;;
     "$LEAK")
       echo "pre-push: gitleaks found a secret in $range, refusing the push." >&2
       echo "  Remove it from history (a later commit does not help). If it is not a secret," >&2
